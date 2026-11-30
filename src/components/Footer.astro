@@ -2,8 +2,11 @@
 ---
 
 <footer class="footer">
+  <p class="footer__fin" aria-hidden="true">
+    {'TRANSMISIÓN TERMINADA'.split('').map((c, i) => <span style={`--i:${i}`}>{c === ' ' ? ' ' : c}</span>)}
+  </p>
   <div class="footer__inner">
-    <span class="footer__mark">KUMOBI // 雲の中の蛇</span>
+    <span class="footer__mark">KUMOBI // 雲の中の蛇 · #NEOMIXCOACRESISTE</span>
     <span class="footer__meta">Sector 03 · Mixcoac, CDMX · Transmisión {new Date().getFullYear()}</span>
   </div>
 </footer>
@@ -11,7 +14,32 @@
 <style>
   .footer {
     border-top: 1px solid var(--niebla-dim);
-    padding: 2rem 1.5rem;
+    padding: 3rem 1.5rem 2rem;
+    overflow: hidden;
+  }
+
+  /* Rastro de humo: cada letra sube y se desvanece en cascada, en bucle. */
+  .footer__fin {
+    max-width: 1120px;
+    margin: 0 auto 2rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.4rem, 6vw, 3.2rem);
+    color: var(--niebla-dim);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .footer__fin span {
+    display: inline-block;
+    animation: humo 6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.12s);
+  }
+
+  @keyframes humo {
+    0%, 55%, 100% { opacity: 1; filter: none; transform: none; }
+    70% { opacity: 0; filter: blur(6px); transform: translateY(-14px) scale(1.15); }
+    85% { opacity: 0; filter: blur(6px); transform: translateY(8px); }
   }
 
   .footer__inner {
@@ -28,5 +56,11 @@
 
   .footer__mark {
     color: var(--niebla);
+  }
+
+  @media (max-width: 720px) {
+    .footer {
+      padding-bottom: 6rem; /* espacio para la barra de pedido */
+    }
   }
 </style>

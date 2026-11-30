@@ -11,14 +11,14 @@
       <span>SECTOR_03 // MIXCOAC</span>
     </div>
 
-    <p>
-      Año 2099. La Ciudad de México pertenece a corporaciones que controlan el agua
-      limpia y la comida sintética. El antiguo Mixcoac es ahora el Sector 03: una fosa
+    <p data-descifrar>
+      Año 2099. La Ciudad de México pertenece a corporaciones que <span class="censura" tabindex="0">controlan el agua
+      limpia</span> y la comida sintética. El antiguo Mixcoac es ahora el Sector 03: una fosa
       húmeda bajo los viejos ríos entubados, sin cielo propio, cubierto por los
-      distribuidores viales de Kumo Corp.
+      distribuidores viales de <span class="censura" tabindex="0">Kumo Corp</span>.
     </p>
 
-    <p>
+    <p data-descifrar>
       La contaminación forma una masa constante que los habitantes llaman
       <span class="lore__highlight"> La Nube</span>. Ahí, entre cables y vapor, opera
       KUMOBI: una red de hackers, artistas del grafiti y disidentes alimentarios que
@@ -26,15 +26,33 @@
       ingredientes reales para quienes resisten una noche más.
     </p>
 
-    <p>
+    <p data-descifrar>
       El grafiti del metro Mixcoac reza <span class="lore__highlight"> 雲の中の蛇</span>, que Kumo Corp traduce como una simple
       "serpiente oculta en la nube". El mural de la resistencia dice otra cosa: alimentada
-      por la energía de la calle, esa serpiente muta en un dragón de fuego capaz de
-      calcinar el cielo corporativo. Cada Hack-Bite entregado es un mercenario más de
+      por la energía de la calle, esa serpiente muta en un <span class="censura" tabindex="0">dragón de fuego</span> capaz de
+      <span class="censura" tabindex="0">calcinar el cielo corporativo</span>. Cada Hack-Bite entregado es un mercenario más de
       esta tripulación.
     </p>
+
+    <p class="lore__aviso">[ ▮▮▮ ] fragmentos censurados por Kumo Corp. Pasa el cursor o toca para recuperarlos.</p>
   </div>
+
+  <!-- La serpiente muta en dragón mientras bajas (scroll-driven, solo CSS). -->
+  <figure class="lore__mutacion" aria-hidden="true">
+    <img src="/serpiente.webp" alt="" width="800" height="482" loading="lazy" decoding="async" />
+    <figcaption>蛇 → 龍</figcaption>
+  </figure>
 </section>
+
+<script>
+  import { descifrarAlVer } from '../scripts/descifrar';
+  descifrarAlVer(document.getElementById('lore') ?? document);
+
+  // En táctil no hay hover: un toque destapa la palabra censurada.
+  document.querySelectorAll<HTMLElement>('#lore .censura').forEach((el) =>
+    el.addEventListener('click', () => el.classList.add('is-abierta')),
+  );
+</script>
 
 <style>
   .lore__log {
@@ -64,6 +82,75 @@
 
   .lore__log p:last-child {
     margin-bottom: 0;
+  }
+
+  .lore__aviso {
+    font-size: 0.7rem;
+    color: var(--niebla-dim);
+    letter-spacing: 0.05em;
+    margin-top: 1.5rem;
+  }
+
+  .lore {
+    display: grid;
+    grid-template-columns: minmax(0, 72ch) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: end;
+  }
+
+  .lore > .eyebrow,
+  .lore > .section-title {
+    grid-column: 1 / -1;
+  }
+
+  .lore__mutacion {
+    position: sticky;
+    bottom: 2rem;
+    text-align: center;
+    mix-blend-mode: screen;
+  }
+
+  .lore__mutacion img {
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+  }
+
+  .lore__mutacion figcaption {
+    font-family: var(--font-jp);
+    color: var(--oro-neon);
+    letter-spacing: 0.4em;
+    font-size: 1.1rem;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .lore__mutacion img {
+        animation: mutar linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 70%;
+      }
+    }
+  }
+
+  @keyframes mutar {
+    from { filter: none; transform: scale(0.9); }
+    to { filter: hue-rotate(170deg) saturate(2.4) brightness(1.15) drop-shadow(0 0 18px rgba(255, 62, 30, 0.6)); transform: scale(1.05); }
+  }
+
+  @media (max-width: 820px) {
+    .lore {
+      grid-template-columns: 1fr;
+    }
+
+    .lore__mutacion {
+      position: static;
+      margin-top: 2.5rem;
+    }
+
+    .lore__mutacion img {
+      max-width: 300px;
+    }
   }
 
   .lore__highlight {

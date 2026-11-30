@@ -1,4 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap');
+/* Fuentes servidas desde el propio sitio (antes: @import a Google Fonts, que
+   bloqueaba el primer pintado). Chakra Petch y JetBrains Mono llegan desde
+   @fontsource en Layout.astro. Noto Serif JP va recortada a los 5 caracteres que
+   usa la página (雲の中蛇龍): 2 KB en vez de ~100 KB. */
+@font-face {
+  font-family: 'Noto Serif JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/noto-serif-jp-kumobi.woff2') format('woff2');
+}
 
 :root {
   --negro-asfalto: #0d0d0d;
@@ -161,4 +171,55 @@ a {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Añadido en el prototipo "descenso por La Nube" ---------- */
+
+/* Botón lleno: la acción principal (pedir). */
+.btn--solid {
+  background: var(--fuego-serpiente);
+  color: var(--negro-asfalto);
+}
+
+.btn--solid:hover {
+  background: var(--oro-neon);
+  border-color: var(--oro-neon);
+  color: var(--negro-asfalto);
+}
+
+/* Marca de contenido pendiente (fotos y precios). Busca "PENDIENTE" para
+   encontrar todo lo que falta antes de publicar. */
+.pendiente {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--negro-asfalto);
+  background: var(--oro-neon);
+  padding: 0.15em 0.5em;
+  white-space: nowrap;
+}
+
+/* Texto que se descifra (ver scripts/descifrar.ts). */
+[data-descifrar] {
+  font-variant-ligatures: none;
+}
+
+/* Palabras censuradas por Kumo Corp: barra negra que se quita al pasar el
+   mouse, al tocar o al enfocar con teclado. */
+.censura {
+  background: var(--texto);
+  color: transparent;
+  padding: 0 0.15em;
+  cursor: pointer;
+  transition: background 0.35s ease, color 0.35s ease;
+  border-radius: 1px;
+}
+
+.censura:hover,
+.censura:focus-visible,
+.censura.is-abierta {
+  background: transparent;
+  color: var(--fuego-serpiente);
+  outline: none;
 }

@@ -1,10 +1,15 @@
 ---
-
+import { pedido, horario } from '../data/pedido';
 ---
 
 <section class="section location" id="ubicacion">
   <p class="eyebrow">Coordenadas del nodo</p>
   <h2 class="section-title glitch-hover">Sector 03 · Mixcoac</h2>
+
+  <p class="senal" id="senal" data-estado="desconocido">
+    <span class="senal__punto" aria-hidden="true"></span>
+    <span class="senal__texto">Señal: consultando ventana operativa…</span>
+  </p>
 
   <div class="location__grid">
     <dl class="location__data">
@@ -34,17 +39,148 @@
       </div>
     </dl>
 
+    <div class="location__lado">
+    <!-- Plano esquemático de Mixcoac, no a escala. PENDIENTE: ajustar las
+         calles al plano real si se quiere más precisión. -->
+    <a class="plano" href={pedido.mapa} target="_blank" rel="noopener noreferrer" aria-label="Abrir la ubicación en Google Maps">
+      <svg viewBox="0 0 320 200" role="presentation">
+        <defs>
+          <pattern id="rejilla" width="16" height="16" patternUnits="userSpaceOnUse">
+            <path d="M16 0H0V16" fill="none" stroke="#4a4e4c" stroke-opacity=".35" stroke-width=".5" />
+          </pattern>
+        </defs>
+        <rect width="320" height="200" fill="url(#rejilla)" />
+        <g fill="none" stroke="#8a8f8c" stroke-opacity=".7">
+          <path d="M0 132 C80 120 150 140 320 104" stroke-width="5" />
+          <path d="M96 0 L120 200" stroke-width="3" />
+          <path d="M0 58 L320 76" stroke-width="2" />
+          <path d="M226 0 C214 70 238 140 220 200" stroke-width="2" />
+          <path d="M0 176 L320 160" stroke-width="1.5" stroke-dasharray="4 4" />
+        </g>
+        <text x="8" y="124" fill="#8a8f8c" font-size="8" font-family="monospace">PERIFÉRICO</text>
+        <text x="124" y="16" fill="#8a8f8c" font-size="8" font-family="monospace">PATRIOTISMO</text>
+        <text x="236" y="190" fill="#4a4e4c" font-size="7" font-family="monospace">RÍO ENTUBADO</text>
+        <g transform="translate(170 100)">
+          <circle r="22" fill="none" stroke="#39ff14" stroke-opacity=".5" class="plano__pulso" />
+          <circle r="5" fill="#ff3e1e" />
+          <text x="10" y="-10" fill="#ffb800" font-size="9" font-family="monospace">NODO_03</text>
+        </g>
+      </svg>
+      <span class="plano__pie">Abrir en Google Maps ↗</span>
+    </a>
+
     <div class="location__action">
       <p class="location__note">
         No hay puerta visible. El pedido llega, la señal se corta.
         <br />#NEOMIXCOACRESISTE
       </p>
-      <a href="https://www.rappi.com.mx/restaurantes/1930439887-kumobi?csr=true" target="_blank" rel="noopener noreferrer" class="btn">Pedir por Rappi</a>
+      <div class="location__btns">
+        <a href={pedido.rappi} target="_blank" rel="noopener noreferrer" class="btn btn--solid">Pedir por Rappi</a>
+        <a href={pedido.whatsapp} target="_blank" rel="noopener noreferrer" class="btn btn--gold">WhatsApp</a>
+      </div>
+    </div>
     </div>
   </div>
 </section>
 
+<script define:vars={{ horario }} is:inline>
+  // Señal activa o cortada según la hora de CDMX.
+  (() => {
+    const el = document.getElementById('senal');
+    if (!el) return;
+    const partes = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value]),
+    );
+    const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(partes.weekday);
+    const hora = Number(partes.hour) + Number(partes.minute) / 60;
+    const v = horario[dia];
+    const abierto = !!v && hora >= v[0] && hora < v[1];
+    el.dataset.estado = abierto ? 'activa' : 'cortada';
+    el.querySelector('.senal__texto').textContent = abierto
+      ? `Señal activa · recibiendo pedidos hasta las ${v[1]}:00`
+      : 'Señal cortada · el nodo está fuera de su ventana operativa';
+  })();
+</script>
+
 <style>
+  .senal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--niebla);
+    margin: -1.5rem 0 2.5rem;
+  }
+
+  .senal__punto {
+    width: 8px;
+    height: 8px;
+    background: var(--niebla-dim);
+  }
+
+  .senal[data-estado='activa'] .senal__punto {
+    background: var(--verde-glitch);
+    box-shadow: 0 0 10px var(--verde-glitch);
+    animation: blink 1.2s steps(1) infinite;
+  }
+
+  .senal[data-estado='activa'] .senal__texto {
+    color: var(--verde-glitch);
+  }
+
+  .senal[data-estado='cortada'] .senal__punto {
+    background: var(--fuego-serpiente);
+  }
+
+  .location__lado {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .plano {
+    display: block;
+    border: 1px solid var(--niebla-dim);
+    background: var(--negro-panel);
+    text-decoration: none;
+  }
+
+  .plano svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .plano__pulso {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: pulso 2s ease-out infinite;
+  }
+
+  @keyframes pulso {
+    from { transform: scale(0.3); opacity: 1; }
+    to { transform: scale(1.4); opacity: 0; }
+  }
+
+  .plano__pie {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--niebla);
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--niebla-dim);
+  }
+
+  .plano:hover .plano__pie {
+    color: var(--oro-neon);
+  }
+
+  .location__btns {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
   .location__grid {
     display: grid;
     grid-template-columns: 1.3fr 1fr;

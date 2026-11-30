@@ -1,4 +1,6 @@
 ---
+import { pedido } from '../data/pedido';
+
 const bootLines = [
   '> localizando_señal...',
   '> nodo_encontrado: MIXCOAC / SECTOR_03',
@@ -8,36 +10,61 @@ const bootLines = [
 ---
 
 <section class="hero" id="inicio">
-  <canvas class="hero__nube" id="hero-nube" aria-hidden="true"></canvas>
-  <div class="hero__boot" id="boot" aria-hidden="true"></div>
-
-  <div class="hero__body" id="hero-body">
-    <p class="eyebrow">Transmisión activa · Sector 03, Mixcoac</p>
-
-    <h1 class="hero__title glitch-hover">KUMOBI</h1>
-
-    <p class="hero__jp">雲の中の蛇 <span>— la serpiente dentro de la nube —</span></p>
-
-    <p class="hero__desc">
-      Dark kitchen clandestina. Hack-Bites reales para quienes siguen despiertos
-      cuando La Nube cubre Mixcoac. Sin polímeros sintéticos, sin preguntas.
-    </p>
-
-    <div class="hero__actions">
-      <a href="#menu" class="btn">Ver suministros</a>
-      <a href="#ubicacion" class="btn btn--gold">Coordenadas del nodo</a>
-    </div>
+  <!-- Capa 1: niebla de respaldo en CSS. Es lo que ve quien no tiene WebGPU
+       (o mientras carga vgpu); cuando el canvas pinta su primer cuadro se oculta. -->
+  <div class="hero__niebla" aria-hidden="true">
+    <span></span><span></span><span></span>
   </div>
 
-  <div class="hero__scan"></div>
+  <!-- Capa 2: La Nube en WebGPU (scripts/la-nube.ts). -->
+  <canvas class="hero__nube" id="hero-nube" aria-hidden="true"></canvas>
+
+  <!-- Capa 3: la serpiente escondida en la nube. Solo se ve donde está el
+       cursor (máscara radial); en táctil, el claro deriva solo. -->
+  <div class="hero__serpiente" id="hero-serpiente" aria-hidden="true">
+    <img src="/serpiente.webp" alt="" width="800" height="482" decoding="async" fetchpriority="low" />
+  </div>
+
+  <div class="hero__inner">
+    <div class="hero__boot" id="boot" aria-hidden="true"></div>
+
+    <div class="hero__body" id="hero-body">
+      <p class="eyebrow">Transmisión activa · Sector 03, Mixcoac</p>
+
+      <h1 class="hero__title glitch-hover" id="hero-title">KUMOBI</h1>
+
+      <p class="hero__jp">雲の中の蛇 <span>— la serpiente dentro de la nube —</span></p>
+
+      <p class="hero__desc">
+        Dark kitchen clandestina. Hack-Bites reales para quienes siguen despiertos
+        cuando La Nube cubre Mixcoac. Sin polímeros sintéticos, sin preguntas.
+      </p>
+
+      <div class="hero__actions">
+        <a href={pedido.rappi} class="btn btn--solid" target="_blank" rel="noopener noreferrer">Pedir ahora</a>
+        <a href="#menu" class="btn">Ver suministros</a>
+        <a href="#ubicacion" class="btn btn--gold">Coordenadas del nodo</a>
+      </div>
+
+      <!-- Terminal con comandos (inspirada en las terminales ocultas de
+           Awwwards). Sin JS no hace nada y no estorba. -->
+      <form class="hero__prompt" id="hero-prompt" autocomplete="off">
+        <label for="hero-cmd">kumobi@sector03:~$</label>
+        <input id="hero-cmd" name="cmd" type="text" spellcheck="false" placeholder="escribe ayuda" enterkeyhint="send" aria-describedby="hero-out" />
+      </form>
+      <p class="hero__out" id="hero-out" aria-live="polite"></p>
+    </div>
+  </div>
 </section>
 
-<script define:vars={{ bootLines }}>
+<noscript><style>#hero-body { opacity: 1 !important; transform: none !important; }</style></noscript>
+
+<script is:inline define:vars={{ bootLines }}>
   const bootEl = document.getElementById('boot');
   const bodyEl = document.getElementById('hero-body');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // El fondo WebGPU (la-nube.ts) escucha estos eventos para sincronizarse.
+  // El fondo WebGPU (la-nube.ts) y el descifrado del título escuchan estos eventos.
   const avisar = (nombre, detail) => window.dispatchEvent(new CustomEvent(nombre, { detail }));
   const terminarBoot = () => {
     document.documentElement.dataset.kumobiBoot = 'listo';
@@ -86,8 +113,11 @@ const bootLines = [
 </script>
 
 <script>
+  import { descifrar } from '../scripts/descifrar';
+
+  // --- La Nube (WebGPU) -------------------------------------------------------
   // vgpu (~50 KB gzip) se descarga solo en navegadores con WebGPU y después de
-  // pintar la página; los demás nunca lo bajan.
+  // pintar la página; los demás se quedan con la niebla CSS.
   const canvas = document.getElementById('hero-nube');
   if (canvas instanceof HTMLCanvasElement) {
     if ('gpu' in navigator) {
@@ -96,45 +126,202 @@ const bootLines = [
       canvas.remove();
     }
   }
+
+  // --- Título que se descifra al terminar el arranque ------------------------
+  const titulo = document.getElementById('hero-title');
+  const alAcceso = () => titulo && descifrar(titulo, 700);
+  if (document.documentElement.dataset.kumobiBoot === 'listo') alAcceso();
+  else window.addEventListener('kumobi:acceso', alAcceso, { once: true });
+
+  // --- Serpiente bajo el cursor -----------------------------------------------
+  const serpiente = document.getElementById('hero-serpiente');
+  const hero = document.getElementById('inicio');
+  if (serpiente && hero && window.matchMedia('(pointer: fine)').matches) {
+    serpiente.classList.add('is-cursor');
+    hero.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = serpiente.getBoundingClientRect();
+        serpiente.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        serpiente.style.setProperty('--my', `${e.clientY - r.top}px`);
+      },
+      { passive: true },
+    );
+  }
+
+  // --- Terminal con comandos ---------------------------------------------------
+  const form = document.getElementById('hero-prompt') as HTMLFormElement | null;
+  const input = document.getElementById('hero-cmd') as HTMLInputElement | null;
+  const out = document.getElementById('hero-out');
+
+  const ir = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const comandos: Record<string, () => string> = {
+    ayuda: () => 'comandos: menu · nodo · pedir · lore · dragon',
+    help: () => comandos.ayuda(),
+    menu: () => (ir('menu'), 'abriendo sistema de suministros...'),
+    nodo: () => (ir('ubicacion'), 'trazando ruta al Sector 03...'),
+    lore: () => (ir('lore'), 'recuperando TRANSMISIÓN_2099.LOG...'),
+    pedir: () => {
+      window.open(document.querySelector<HTMLAnchorElement>('.hero__actions .btn--solid')?.href, '_blank', 'noopener');
+      return 'canal de extracción abierto. buen provecho, mercenario.';
+    },
+    dragon: () => {
+      const activo = document.documentElement.classList.toggle('modo-dragon');
+      window.dispatchEvent(new CustomEvent('kumobi:dragon', { detail: { activo } }));
+      return activo ? '龍 la serpiente muta. La Nube arde.' : 'la serpiente vuelve a la nube.';
+    },
+  };
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!input || !out) return;
+    const cmd = input.value.trim().toLowerCase().replace(/^\//, '');
+    if (!cmd) return;
+    const r = comandos[cmd]?.() ?? `comando no reconocido: ${cmd}. prueba "ayuda".`;
+    out.textContent = `> ${r}`;
+    descifrar(out, 350);
+    input.value = '';
+  });
 </script>
 
 <style>
   .hero {
     min-height: 100svh;
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  .hero__inner {
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding: 6rem 1.5rem;
+    padding: 6rem 1.5rem 4rem;
     max-width: 1120px;
     margin: 0 auto;
     position: relative;
+    z-index: 3;
   }
 
-  /* Fondo WebGPU a todo el ancho de la ventana, aunque el Hero tenga max-width.
-     Arranca invisible y aparece cuando dibuja su primer cuadro; si no hay
-     WebGPU el script lo quita y quedan los degradados de .hero__scan. */
-  .hero__nube {
+  /* ---------- Capas de fondo ---------- */
+
+  .hero__nube,
+  .hero__niebla,
+  .hero__serpiente {
     position: absolute;
-    top: 0;
-    left: 50%;
-    width: 100vw;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    transform: translateX(-50%);
-    z-index: 0;
     pointer-events: none;
+  }
+
+  .hero__nube {
+    z-index: 1;
     opacity: 0;
     transition: opacity 1.2s ease;
   }
 
-  .hero__nube.is-ready {
+  .hero__nube:global(.is-ready) {
     opacity: 1;
   }
 
-  /* Con la nube activa sobran los degradados de respaldo. */
-  .hero__nube.is-ready ~ .hero__scan {
+  /* Niebla CSS de respaldo: tres manchas desenfocadas que derivan despacio. */
+  .hero__niebla {
+    z-index: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255, 62, 30, 0.10), transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(57, 255, 20, 0.05), transparent 40%);
+  }
+
+  .hero__niebla span {
+    position: absolute;
+    width: 70vmax;
+    height: 45vmax;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.55;
+    animation: deriva 38s ease-in-out infinite alternate;
+  }
+
+  .hero__niebla span:nth-child(1) {
+    background: radial-gradient(closest-side, rgba(255, 62, 30, 0.45), transparent);
+    top: -10%;
+    left: 20%;
+  }
+
+  .hero__niebla span:nth-child(2) {
+    background: radial-gradient(closest-side, rgba(140, 40, 25, 0.55), transparent);
+    top: 40%;
+    left: -20%;
+    animation-duration: 46s;
+    animation-delay: -12s;
+  }
+
+  .hero__niebla span:nth-child(3) {
+    background: radial-gradient(closest-side, rgba(255, 184, 0, 0.18), transparent);
+    top: 55%;
+    left: 45%;
+    animation-duration: 52s;
+    animation-delay: -30s;
+  }
+
+  @keyframes deriva {
+    from { transform: translate3d(-6%, 0, 0) scale(1); }
+    to { transform: translate3d(8%, -6%, 0) scale(1.15); }
+  }
+
+  .hero:has(.hero__nube.is-ready) .hero__niebla {
     display: none;
   }
+
+  /* Serpiente: casi invisible salvo donde está el claro. */
+  .hero__serpiente {
+    z-index: 2;
+    display: grid;
+    place-items: center end;
+    padding-right: 4vw;
+    mix-blend-mode: screen;
+    --mx: 75%;
+    --my: 50%;
+    -webkit-mask-image: radial-gradient(circle 210px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.06) 100%);
+    mask-image: radial-gradient(circle 210px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.06) 100%);
+  }
+
+  .hero__serpiente img {
+    width: min(62vw, 760px);
+    height: auto;
+    opacity: 0.85;
+    transition: filter 0.8s ease;
+  }
+
+  /* En táctil (sin cursor) el claro recorre la serpiente solo. */
+  .hero__serpiente:not(.is-cursor) {
+    place-items: end center;
+    padding: 0 0 6svh;
+    animation: claro 14s ease-in-out infinite;
+  }
+
+  .hero__serpiente:not(.is-cursor) img {
+    width: min(115vw, 560px);
+    opacity: 0.4;
+  }
+
+  @property --mx { syntax: '<length-percentage>'; inherits: false; initial-value: 75%; }
+  @property --my { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+
+  @keyframes claro {
+    0%, 100% { --mx: 20%; --my: 80%; }
+    50% { --mx: 80%; --my: 70%; }
+  }
+
+  :global(.modo-dragon) .hero__serpiente img {
+    filter: hue-rotate(170deg) saturate(2.2) brightness(1.1);
+  }
+
+  /* ---------- Contenido ---------- */
 
   .hero__boot {
     z-index: 1;
@@ -147,7 +334,7 @@ const bootLines = [
     transition: opacity 0.5s ease;
   }
 
-  .hero__boot-line::after {
+  .hero__boot :global(.hero__boot-line)::after {
     content: '_';
     animation: blink 0.9s steps(1) infinite;
   }
@@ -161,7 +348,7 @@ const bootLines = [
     margin-top: 5.5rem;
   }
 
-  .hero__body.is-visible {
+  .hero__body:global(.is-visible) {
     opacity: 1;
     transform: none;
   }
@@ -174,6 +361,28 @@ const bootLines = [
     letter-spacing: -0.01em;
     color: var(--texto);
     margin: 0.3em 0 0.25em;
+    text-shadow: 0 0 40px rgba(13, 13, 13, 0.8);
+  }
+
+  /* Descenso: al hacer scroll, el título se deshace en niebla. Solo CSS, con
+     scroll-driven animations; donde no existen, el título simplemente se va. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .hero__title {
+        animation: disolver linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 70svh;
+      }
+    }
+  }
+
+  @keyframes disolver {
+    to {
+      opacity: 0;
+      filter: blur(14px);
+      letter-spacing: 0.35em;
+      transform: translateY(-30px);
+    }
   }
 
   .hero__jp {
@@ -194,7 +403,7 @@ const bootLines = [
 
   .hero__desc {
     max-width: 46ch;
-    color: var(--niebla);
+    color: #b5b9b6;
     font-size: 0.95rem;
     margin-bottom: 2.5rem;
   }
@@ -205,11 +414,57 @@ const bootLines = [
     flex-wrap: wrap;
   }
 
-  .hero__scan {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(circle at 15% 20%, rgba(255, 62, 30, 0.08), transparent 45%),
-      radial-gradient(circle at 85% 75%, rgba(57, 255, 20, 0.05), transparent 40%);
+  .hero__prompt {
+    margin-top: 2.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    max-width: 30rem;
+    border-bottom: 1px solid var(--niebla-dim);
+    padding-bottom: 0.35rem;
+  }
+
+  .hero__prompt label {
+    color: var(--verde-glitch);
+    white-space: nowrap;
+  }
+
+  .hero__prompt input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    color: var(--texto);
+    font: inherit;
+    font-size: 16px; /* evita el zoom automático de iOS */
+    caret-color: var(--verde-glitch);
+    outline: none;
+  }
+
+  .hero__prompt input::placeholder {
+    color: var(--niebla-dim);
+  }
+
+  .hero__prompt:focus-within {
+    border-color: var(--verde-glitch);
+  }
+
+  .hero__out {
+    min-height: 1.6em;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--oro-neon);
+  }
+
+  @media (max-width: 520px) {
+    .hero__actions .btn {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+
+    .hero__prompt label {
+      font-size: 0.7rem;
+    }
   }
 </style>

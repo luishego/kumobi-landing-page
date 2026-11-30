@@ -1,0 +1,71 @@
+---
+// Barra fija de pedido para celular (inspiración: Liquid Death). Aparece al
+// dejar el Hero y se esconde al llegar al Nodo, donde ya están los botones.
+import { pedido } from '../data/pedido';
+---
+
+<nav class="pedir" id="pedir-barra" aria-label="Pedir">
+  <a href={pedido.rappi} target="_blank" rel="noopener noreferrer" class="pedir__principal">Pedir · Rappi</a>
+  <a href={pedido.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  <a href={pedido.mapa} target="_blank" rel="noopener noreferrer">Pick up</a>
+</nav>
+
+<script>
+  const barra = document.getElementById('pedir-barra');
+  const hero = document.getElementById('inicio');
+  const nodo = document.getElementById('ubicacion');
+  if (barra && hero && nodo && 'IntersectionObserver' in window) {
+    const visibles = new Set<Element>();
+    const io = new IntersectionObserver((entradas) => {
+      for (const e of entradas) e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target);
+      barra.classList.toggle('is-visible', visibles.size === 0);
+    });
+    io.observe(hero);
+    io.observe(nodo);
+  }
+</script>
+
+<style>
+  .pedir {
+    display: none;
+  }
+
+  @media (max-width: 720px) {
+    .pedir {
+      position: fixed;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: calc(0.75rem + env(safe-area-inset-bottom));
+      z-index: 50;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      background: rgba(13, 13, 13, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--fuego-serpiente);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transform: translateY(160%);
+      transition: transform 0.35s ease;
+    }
+
+    .pedir:global(.is-visible) {
+      transform: none;
+    }
+
+    .pedir a {
+      padding: 0.95rem 0.5rem;
+      text-align: center;
+      text-decoration: none;
+      color: var(--texto);
+      border-left: 1px solid var(--niebla-dim);
+    }
+
+    .pedir .pedir__principal {
+      background: var(--fuego-serpiente);
+      color: var(--negro-asfalto);
+      font-weight: 700;
+      border-left: 0;
+    }
+  }
+</style>

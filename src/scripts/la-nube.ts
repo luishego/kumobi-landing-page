@@ -7,6 +7,9 @@
 // Se sincroniza con la animación de arranque del Hero por eventos de `window`:
 //   kumobi:boot  { detail: { progreso: 0..1 } } — avance de las líneas escritas
 //   kumobi:acceso                              — terminó el arranque
+//   kumobi:dragon { detail: { activo } }        — comando `dragon` de la terminal
+//
+// Además lee el scroll: al bajar por el Hero la nube se adelgaza (descenso).
 import { clock, effect, frame, frameLoop, init, surface } from 'vgpu';
 import laNube from '../shaders/la-nube.wgsl';
 
@@ -42,7 +45,7 @@ export async function iniciarNube(canvas: HTMLCanvasElement): Promise<void> {
 
     const nube = effect(gpu, laNube, {
       set: {
-        params: { time: 0, aspect: aspecto(), reveal, pointer: [0.5, 0.5] },
+        params: { time: 0, aspect: aspecto(), reveal, pointer: [0.5, 0.5], scroll: 0, fuego: 0 },
       },
     });
     salida.onResize(() => nube.set({ params: { aspect: aspecto() } }));
@@ -59,6 +62,21 @@ export async function iniciarNube(canvas: HTMLCanvasElement): Promise<void> {
       objetivo = Math.max(objetivo, p * 0.35);
     });
     window.addEventListener('kumobi:acceso', () => (objetivo = 1));
+
+    let fuegoObjetivo = document.documentElement.classList.contains('modo-dragon') ? 1 : 0;
+    let fuego = fuegoObjetivo;
+    window.addEventListener('kumobi:dragon', (e) => {
+      fuegoObjetivo = (e as CustomEvent<{ activo: boolean }>).detail?.activo ? 1 : 0;
+    });
+
+    // Descenso: progreso de 0 a 1 mientras el Hero sale de pantalla.
+    let bajada = 0;
+    const leerScroll = () => {
+      const alto = canvas.getBoundingClientRect().height || window.innerHeight;
+      bajada = Math.min(1, Math.max(0, window.scrollY / alto));
+    };
+    leerScroll();
+    window.addEventListener('scroll', leerScroll, { passive: true });
 
     // El puntero solo cuenta con mouse; en táctil la nube deriva sola.
     if (window.matchMedia('(pointer: fine)').matches) {
@@ -86,8 +104,9 @@ export async function iniciarNube(canvas: HTMLCanvasElement): Promise<void> {
         reveal = Math.min(objetivo, reveal + dt / REVEAL_DURACION);
         punteroSuave.x += (puntero.x - punteroSuave.x) * Math.min(1, dt * 3);
         punteroSuave.y += (puntero.y - punteroSuave.y) * Math.min(1, dt * 3);
+        fuego += (fuegoObjetivo - fuego) * Math.min(1, dt * 2);
         nube.set({
-          params: { time: t, reveal, pointer: [punteroSuave.x, punteroSuave.y] },
+          params: { time: t, reveal, pointer: [punteroSuave.x, punteroSuave.y], scroll: bajada, fuego },
         });
         frame.pass(salida, nube);
       });

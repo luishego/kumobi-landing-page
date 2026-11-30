@@ -24,22 +24,27 @@ const wings = [
   {
     name: "Cyber-Wings · Garlic Parmesan",
     desc: "Aderezadas con nuestra receta de ajos y parmesano fundido, cero alertas.",
+    picor: 1,
   },
   {
     name: "Cyber-Wings · BBQ",
     desc: "Glaseado ahumado, dulce y con un toque especiado.",
+    picor: 2,
   },
   {
     name: "Cyber-Wings · Sriracha",
     desc: "Payload de chile fermentado, ajo y vinagre. Picor en aumento.",
+    picor: 3,
   },
   {
     name: "Cyber-Wings · Red-Hot",
     desc: "Chile de árbol y especias que elevan la temperatura. Alerta de picor: sistema bajo presión.",
+    picor: 4,
   },
   {
     name: "Cyber-Wings · Mango Habanero",
     desc: "Fusión nuclear de habanero con un toque de mango. Reinicio total del sistema nervioso.",
+    picor: 5,
   },
 ];
 
@@ -48,6 +53,21 @@ const chips = [
     name: "Data Chips · 100gr",
     desc: "Papas fritas con polvo secreto de chiles.",
   },
+];
+
+// PRECIOS PENDIENTES: reemplazar `null` por el precio en pesos. Mientras sea
+// null se muestra la etiqueta "precio pendiente".
+const precios: Record<string, number | null> = {
+  UNIT_01: null,
+  UNIT_02: null,
+  UNIT_03: null,
+};
+
+const [estrella, ...resto] = burgers;
+const modos = [
+  { id: 'dragon', jp: '龍', nombre: 'Modo Dragón', desc: 'Proteína adicional en cualquier Cyber-Burger.' },
+  { id: 'molten', jp: '溶', nombre: 'Modo Molten Cheese', desc: 'Dosis adicional de queso derretido en cualquier Cyber-Burger.' },
+  { id: 'bacon', jp: 'ベーコン', nombre: 'Modo Extra bacon', desc: 'Extra bacon en cualquier Cyber-Burger.' },
 ];
 ---
 
@@ -61,12 +81,35 @@ const chips = [
     <h3 class="menu__block-title">
        Cyber-Burgers <span>— Las principales</span>
     </h3>
+
+    <!-- Producto estrella: tarjeta ancha con foto grande (inspiración: Oryzo). -->
+    <article class="card card--estrella">
+      <div class="foto foto--grande" role="img" aria-label={`Foto pendiente: ${estrella.name}`}>
+        <span class="pendiente">Foto pendiente</span>
+        <span class="foto__id">{estrella.id}</span>
+      </div>
+      <div class="card--estrella__texto">
+        <div class="card__head">
+          <span class="card__id">{estrella.id} · Más pedida</span>
+          {precios[estrella.id] ? <span class="card__price">${precios[estrella.id]}</span> : <span class="pendiente">Precio pendiente</span>}
+        </div>
+        <h4 class="card__name">{estrella.name}</h4>
+        <p class="card__tag">{estrella.tag}</p>
+        <p class="card__desc">{estrella.desc}</p>
+      </div>
+    </article>
+
     <div class="menu__grid">
       {
-        burgers.map((b) => (
+        resto.map((b) => (
           <article class="card">
+            <div class="foto" role="img" aria-label={`Foto pendiente: ${b.name}`}>
+              <span class="pendiente">Foto pendiente</span>
+              <span class="foto__id">{b.id}</span>
+            </div>
             <div class="card__head">
               <span class="card__id">{b.id}</span>
+              {precios[b.id] ? <span class="card__price">${precios[b.id]}</span> : <span class="pendiente">Precio pendiente</span>}
             </div>
             <h4 class="card__name">{b.name}</h4>
             <p class="card__tag">{b.tag}</p>
@@ -79,20 +122,23 @@ const chips = [
 
   <div class="menu__block">
     <h3 class="menu__block-title">
-      Cyber-Wings <span>- Elige entre 5, 10 ó 15 piezas.</span>
+      Cyber-Wings <span>- Elige entre 5, 10 ó 15 piezas. <span class="pendiente">Precio pendiente</span></span>
     </h3>
-    <div class="menu__grid menu__grid--wide">
+    <p class="menu__escala-head"><span>Temperatura del sistema</span><span>Estable → Fusión</span></p>
+    <ol class="menu__escala">
       {
         wings.map((w) => (
-          <article class="card card--alt">
-            <div class="card__head">
+          <li class={`picor picor--${w.picor}`} style={`--nivel:${w.picor}`}>
+            <div class="picor__barra" aria-hidden="true"><span /></div>
+            <div class="picor__texto">
+              <h4 class="card__name">{w.name.replace('Cyber-Wings · ', '')}</h4>
+              <p class="card__desc">{w.desc}</p>
             </div>
-            <h4 class="card__name">{w.name}</h4>
-            <p class="card__desc">{w.desc}</p>
-          </article>
+            <span class="picor__nivel">{`NV.${w.picor}/5`}</span>
+          </li>
         ))
       }
-    </div>
+    </ol>
   </div>
 
   <div class="menu__block">
@@ -104,6 +150,8 @@ const chips = [
         chips.map((c) => (
           <article class="card card--alt">
             <div class="card__head">
+              <span class="card__id">EXTRA</span>
+              <span class="pendiente">Precio pendiente</span>
             </div>
             <h4 class="card__name">{c.name}</h4>
             <p class="card__desc">{c.desc}</p>
@@ -113,13 +161,30 @@ const chips = [
     </div>
   </div>
 
-  <p class="menu__addon">
-    <span class="menu__addon-label"> Modo Dragón (龍)</span> — Proteína adicional en cualquier Cyber-Burger.<br />
-    <span class="menu__addon-label"> Modo Molten Cheese (溶)</span> — Dosis adicional de queso derretido en cualquier Cyber-Burger.<br />
-    <span class="menu__addon-label"> Modo Extra bacon (ベーコン)</span> — Extra bacon en cualquier Cyber-Burger.<br />
-
-  </p>
+  <!-- Modos como interruptores tipo terminal (inspiración: Arwes). Son solo
+       para explorar: el pedido se hace en Rappi o WhatsApp. -->
+  <div class="menu__modos">
+    <p class="menu__modos-head">Mejoras de sistema · aplican a cualquier Cyber-Burger</p>
+    <div class="menu__modos-lista">
+      {
+        modos.map((m) => (
+          <button type="button" class="modo" aria-pressed="false">
+            <span class="modo__jp">{m.jp}</span>
+            <span class="modo__nombre">{m.nombre}</span>
+            <span class="modo__desc">{m.desc}</span>
+            <span class="modo__estado" aria-hidden="true" />
+          </button>
+        ))
+      }
+    </div>
+  </div>
 </section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.modo').forEach((b) =>
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))),
+  );
+</script>
 
 <style>
   .menu__block {
@@ -220,5 +285,233 @@ const chips = [
   .menu__addon-label {
     color: var(--oro-neon);
     font-weight: 700;
+  }
+
+  /* ---------- Fotos (placeholder) ----------
+     FOTOS PENDIENTES: cambiar cada .foto por <img> AVIF con loading="lazy"
+     y el tratamiento duotono que ya está aquí (mix-blend-mode sobre fuego). */
+  .foto {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    margin: -1.5rem -1.5rem 1.25rem;
+    background:
+      radial-gradient(circle at 50% 60%, rgba(255, 62, 30, 0.35), transparent 60%),
+      repeating-linear-gradient(135deg, #1a1a1a 0 12px, #151515 12px 24px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0.75rem;
+    overflow: hidden;
+  }
+
+  .foto__id {
+    font-size: 0.65rem;
+    color: var(--niebla-dim);
+    letter-spacing: 0.15em;
+  }
+
+  /* Corte glitch al pasar el mouse sobre la tarjeta. */
+  .card:hover .foto {
+    animation: corte 0.35s steps(3, end) 1;
+  }
+
+  @keyframes corte {
+    0% { clip-path: inset(0); }
+    33% { clip-path: inset(18% 0 52% 0); transform: translateX(-6px); }
+    66% { clip-path: inset(60% 0 8% 0); transform: translateX(6px); }
+    100% { clip-path: inset(0); transform: none; }
+  }
+
+  .card--estrella {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--niebla-dim);
+    border-bottom: 0;
+  }
+
+  .card--estrella .foto--grande {
+    margin: 0;
+    aspect-ratio: auto;
+    min-height: 320px;
+  }
+
+  .card--estrella__texto {
+    padding: 2rem;
+    align-self: center;
+  }
+
+  .card--estrella .card__name {
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--fuego-serpiente);
+  }
+
+  @media (max-width: 720px) {
+    .card--estrella {
+      grid-template-columns: 1fr;
+    }
+
+    .card--estrella .foto--grande {
+      min-height: 0;
+      aspect-ratio: 4 / 3;
+    }
+
+    .card--estrella__texto {
+      padding: 1.5rem;
+    }
+  }
+
+  /* ---------- Escala de picor ---------- */
+  .menu__escala-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--niebla-dim);
+    margin-bottom: 0.5rem;
+  }
+
+  .menu__escala {
+    list-style: none;
+    border: 1px solid var(--niebla-dim);
+  }
+
+  .picor {
+    display: grid;
+    grid-template-columns: 8rem 1fr auto;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.1rem 1.25rem;
+    background: var(--negro-panel);
+    border-bottom: 1px solid var(--niebla-dim);
+  }
+
+  .picor:last-child {
+    border-bottom: 0;
+  }
+
+  .picor__barra {
+    height: 6px;
+    background: #222;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .picor__barra span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--nivel) * 20%);
+    background: linear-gradient(90deg, var(--oro-neon), var(--fuego-serpiente));
+    box-shadow: 0 0 10px rgba(255, 62, 30, 0.6);
+  }
+
+  .picor--5 .picor__barra span {
+    animation: fusion 0.9s steps(2) infinite;
+  }
+
+  @keyframes fusion {
+    50% { filter: brightness(1.6); box-shadow: 0 0 18px var(--fuego-serpiente); }
+  }
+
+  .picor .card__name {
+    font-size: 1.1rem;
+  }
+
+  .picor__nivel {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--oro-neon);
+  }
+
+  .picor--4 .picor__nivel,
+  .picor--5 .picor__nivel {
+    color: var(--fuego-serpiente);
+  }
+
+  @media (max-width: 620px) {
+    .picor {
+      grid-template-columns: 1fr auto;
+      gap: 0.6rem 1rem;
+    }
+
+    .picor__barra {
+      grid-column: 1 / -1;
+      order: 2;
+    }
+  }
+
+  /* ---------- Modos ---------- */
+  .menu__modos-head {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--oro-neon);
+    margin-bottom: 0.75rem;
+  }
+
+  .menu__modos-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .modo {
+    position: relative;
+    text-align: left;
+    font: inherit;
+    color: var(--niebla);
+    background: var(--negro-panel);
+    border: 1px dashed var(--oro-neon);
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .modo__jp {
+    display: block;
+    font-size: 1.2rem;
+    margin-bottom: 0.3rem;
+    color: var(--oro-neon);
+  }
+
+  .modo__nombre {
+    display: block;
+    color: var(--texto);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .modo__desc {
+    display: block;
+    font-size: 0.75rem;
+    margin-top: 0.2rem;
+  }
+
+  .modo__estado::before {
+    content: '[ OFF ]';
+    position: absolute;
+    right: 1rem;
+    top: 0.95rem;
+    font-size: 0.65rem;
+    color: var(--niebla-dim);
+  }
+
+  .modo[aria-pressed='true'] {
+    border-style: solid;
+    border-color: var(--fuego-serpiente);
+    background: rgba(255, 62, 30, 0.1);
+  }
+
+  .modo[aria-pressed='true'] .modo__jp {
+    color: var(--fuego-serpiente);
+    text-shadow: 0 0 12px var(--fuego-serpiente);
+  }
+
+  .modo[aria-pressed='true'] .modo__estado::before {
+    content: '[ ON ]';
+    color: var(--verde-glitch);
   }
 </style>

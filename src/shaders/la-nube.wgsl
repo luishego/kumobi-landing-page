@@ -12,6 +12,8 @@ struct Params {
   aspect: f32,
   reveal: f32,
   pointer: vec2f,
+  scroll: f32,   // 0..1: cuánto has bajado a través del Hero (descenso)
+  fuego: f32,    // 0..1: comando `dragon` de la terminal
 }
 @group(0) @binding(0) var<uniform> params: Params;
 
@@ -29,18 +31,22 @@ fn nube(p: vec2f, t: f32) -> f32 {
 }
 
 fn color(uv: vec2f, t: f32) -> vec3f {
-  var p = vec2f((uv.x - 0.5) * params.aspect, uv.y - 0.5) * 2.2;
+  // Descenso: al bajar, la nube sube y se estira, como si la atravesaras.
+  let bajada = params.scroll;
+  var p = vec2f((uv.x - 0.5) * params.aspect, uv.y - 0.5 + bajada * 0.9) * (2.2 - bajada * 0.8);
   // El puntero abre la nube a su alrededor.
   let ptr = vec2f((params.pointer.x - 0.5) * params.aspect, params.pointer.y - 0.5) * 2.2;
   let d = length(p - ptr);
   p = p + (p - ptr) * 0.12 * exp(-d * d * 1.5);
 
   let n = nube(p, t) * 0.5 + 0.5;            // 0..1
-  let densidad = smoothstep(0.38, 0.9, n);
+  let densidad = smoothstep(0.38, 0.9, n) * (1.0 - bajada * 0.6);
   var c = mix(ASFALTO, FUEGO * 0.5, densidad);
   c = mix(c, ORO * 0.6, smoothstep(0.78, 0.97, n) * 0.5);
   // Brillo rojo y verde tenue en esquinas opuestas, como los degradados que había antes.
   c += FUEGO * 0.10 * exp(-length(uv - vec2f(0.15, 0.2)) * 3.0);
+  // Modo dragón: la nube se enciende.
+  c = mix(c, mix(FUEGO * 0.9, ORO, smoothstep(0.7, 0.95, n)) * (densidad + 0.15), params.fuego * 0.75);
   c += GLITCH * 0.035 * exp(-length(uv - vec2f(0.85, 0.75)) * 3.5);
   return c;
 }
