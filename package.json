@@ -15,9 +15,11 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.1.4",
-    "astro": "^7.0.6"
+    "astro": "^7.0.6",
+    "vgpu": "0.6.0"
   },
   "devDependencies": {
+    "@vgpu/wgsl": "0.6.0",
     "wrangler": "^4.112.0"
   }
 }
